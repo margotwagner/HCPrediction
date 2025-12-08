@@ -371,6 +371,7 @@ def fig1_training_dynamics(
     logyA=False,
     logxB=False,
     logyB=False,
+    labels=None,
 ):
     """
     Fig 1 (2x2):
@@ -386,6 +387,24 @@ def fig1_training_dynamics(
         print("[SKIP] fig1_training_dynamics: no per-run series found")
         return
 
+    # --- Optional custom labels for Figure 1 ---
+    user_labels = None
+    label_map = None
+    if labels:
+        # Split on commas, ignore empty chunks
+        user_labels = [s.strip() for s in labels.split(",") if s.strip()]
+
+        # Only care about conditions that actually have loss curves (L)
+        cond_ids = list(L.keys())
+        if len(user_labels) != len(cond_ids):
+            print(
+                "[WARN] --fig1_labels count does not match number of plotted conditions; ignoring."
+            )
+            user_labels = None
+        else:
+            # Map cond_id -> label
+            label_map = {cid: lab for cid, lab in zip(cond_ids, user_labels)}
+
     fig, axs = plt.subplots(2, 2, figsize=(12, 8))
     (axA, axB), (axC, axD) = axs
 
@@ -397,7 +416,12 @@ def fig1_training_dynamics(
         x_plot = (x + 1) if logxA else x
         # slope on the transformed axes requested by flags
         m_slope = _fit_slope(x_plot, m, logx=logxA, logy=logyA)
-        label = f"{_short_label_from_root(cond)} (m={m_slope:.3g})"
+        base_label = (
+            label_map.get(cond, _short_label_from_root(cond))
+            if label_map
+            else _short_label_from_root(cond)
+        )
+        label = f"{base_label} (m={m_slope:.3g})"
         axA.plot(x_plot, m, lw=2, label=label)
         axA.fill_between(x_plot, m - s, m + s, alpha=0.2)
     _style(
@@ -415,7 +439,12 @@ def fig1_training_dynamics(
             continue
         x_plot = (x + 1) if logxB else x
         m_slope = _fit_slope(x_plot, m, logx=logxB, logy=logyB)
-        label = f"{_short_label_from_root(cond)} (m={m_slope:.3g})"
+        base_label = (
+            label_map.get(cond, _short_label_from_root(cond))
+            if label_map
+            else _short_label_from_root(cond)
+        )
+        label = f"{base_label} (m={m_slope:.3g})"
         axB.plot(x_plot, m, lw=2, label=label)
         axB.fill_between(x_plot, m - s, m + s, alpha=0.2)
     _style(
@@ -436,7 +465,13 @@ def fig1_training_dynamics(
         x, m, s = _mean_sem_align(runs, "spectral_radius")
         if x is None:
             continue
-        axC.plot(x, m, lw=2, label=_short_label_from_root(cond))
+        base_label = (
+            label_map.get(cond, _short_label_from_root(cond))
+            if label_map
+            else _short_label_from_root(cond)
+        )
+        label = f"{base_label} (m={m_slope:.3g})"
+        axC.plot(x, m, lw=2, label=label)
         axC.fill_between(x, m - s, m + s, alpha=0.15)
     _style(
         axC,
@@ -452,7 +487,13 @@ def fig1_training_dynamics(
         x, m, s = _mean_sem_align(runs, "fro_W")
         if x is None:
             continue
-        axD.plot(x, m, lw=2, label=_short_label_from_root(cond))
+        base_label = (
+            label_map.get(cond, _short_label_from_root(cond))
+            if label_map
+            else _short_label_from_root(cond)
+        )
+        label = f"{base_label} (m={m_slope:.3g})"
+        axD.plot(x, m, lw=2, label=label)
         axD.fill_between(x, m - s, m + s, alpha=0.15)
     _style(
         axD,
@@ -1046,7 +1087,7 @@ def _load_W_history_from_ckpt(ckpt_path: str):
     try:
         import torch
 
-        ckpt = torch.load(ckpt_path, map_location="cpu")
+        ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=False)
     except Exception as e:
         print(f"[SKIP] fig5: failed to load ckpt {ckpt_path}: {e}")
         return None, None
@@ -1467,6 +1508,14 @@ def parse_args(argv=None):
     p.add_argument("--fig1_logxB", action="store_true", help="Fig1B: log x-axis")
     p.add_argument("--fig1_logyB", action="store_true", help="Fig1B: log y-axis")
     p.add_argument(
+        "--fig1_labels",
+        type=str,
+        default="",
+        help="Comma-separated custom labels for Figure 1 curves (overrides auto labels). "
+        "Count must match number of condition roots.",
+    )
+
+    p.add_argument(
         "--figtag",
         type=str,
         default="",
@@ -1546,6 +1595,7 @@ def main(argv=None):
             logyA=args.fig1_logyA,
             logxB=args.fig1_logxB,
             logyB=args.fig1_logyB,
+            labels=args.fig1_labels,
         )
 
     if want(2):

@@ -1,14 +1,16 @@
 python make_figures.py \
   --just 5 \
-  --conditions "./runs/ElmanRNN/random-init/random_n100" \
+  --conditions "./runs/ElmanRNN/cfg_tanh_linear_fi0_fo0_11252025/dense/random_pytorch/cfg_tanh_linear_fi0_fo0" \
   --fig5_time all \
-  --figdir ./figs/fig5 --fontsize 12
+  --figdir ./figs/fig5/cfg_tanh_linear_fi0_fo0_11252025 --fontsize 12 \
+  --figtag random_pytorch_dense_cfg_tanh_linear_fi0_fo0 \
 
 python make_figures.py \
   --just 5 \
-  --conditions "./runs/ElmanRNN/shift-variants/identity/frobenius/identity_n100_fro" \
+  --conditions "./runs/ElmanRNN/cfg_tanh_linear_fi0_fo0_11252025/dense/identity/cfg_tanh_linear_fi0_fo0" \
   --fig5_time all \
-  --figdir ./figs/fig5 --fontsize 12
+  --figdir ./figs/fig5/cfg_tanh_linear_fi0_fo0_11252025 --fontsize 12 \
+  --figtag identity_dense_cfg_tanh_linear_fi0_fo0
 
 # Best alphas
 python make_figures.py --just 5 \
